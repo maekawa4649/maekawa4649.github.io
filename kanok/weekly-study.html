@@ -1,0 +1,367 @@
+<title>週間学習スケジュール</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: 1日の流れ（タイムライン）→ 週の早見表（曜日×3領域）→ 曜日別カード → 守るルール。色は領域ごとに固定（英語=青 / DL=緑 / 数学=琥珀）。 */
+:root {
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --fg: #18202c;
+  --muted: #5b6675;
+  --line: #dde3ea;
+  --rest: #e9edf2;
+  --rest-fg: #6a7584;
+  --en: #2858c9;
+  --en-soft: #e7eefc;
+  --dl: #127a55;
+  --dl-soft: #e2f4ec;
+  --ma: #b5650a;
+  --ma-soft: #fcf0de;
+  --today: #18202c;
+  --today-fg: #ffffff;
+  --font-display: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --font-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151b; --surface: #181e26; --fg: #e8edf3; --muted: #9aa5b3; --line: #2a333e;
+    --rest: #222a34; --rest-fg: #8f9aa8;
+    --en: #7da2ff; --en-soft: #1c2944; --dl: #4fd0a0; --dl-soft: #15322a; --ma: #f0a64a; --ma-soft: #3a2a14;
+    --today: #e8edf3; --today-fg: #11151b; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151b; --surface: #181e26; --fg: #e8edf3; --muted: #9aa5b3; --line: #2a333e;
+  --rest: #222a34; --rest-fg: #8f9aa8;
+  --en: #7da2ff; --en-soft: #1c2944; --dl: #4fd0a0; --dl-soft: #15322a; --ma: #f0a64a; --ma-soft: #3a2a14;
+  --today: #e8edf3; --today-fg: #11151b; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.65;
+}
+.wrap {
+  max-width: 1180px; margin: 0 auto;
+  padding-block: 32px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 40px;
+}
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- Header ---------- */
+header { display: grid; gap: 18px; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; color: var(--muted); font-weight: 700; }
+h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 900; line-height: 1.25; }
+.period { color: var(--muted); }
+.totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.total { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 2px; }
+.total .k { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.total .v { font-size: 22px; font-weight: 700; }
+.total .v small { font-size: 12px; color: var(--muted); font-weight: 500; margin-left: 4px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.en { background: var(--en); } .dot.dl { background: var(--dl); } .dot.ma { background: var(--ma); } .dot.all { background: var(--fg); }
+
+section { display: grid; gap: 16px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h2 { font-size: 21px; font-weight: 700; }
+.note { font-size: 13px; color: var(--muted); }
+
+/* ---------- Daily timeline ---------- */
+.timeline { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; }
+.bar { display: flex; height: 54px; border-radius: 8px; overflow: hidden; gap: 2px; }
+.seg { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; min-width: 0; overflow: hidden; white-space: nowrap; padding: 0 4px; }
+.seg.rest { background: var(--rest); color: var(--rest-fg); font-weight: 500; }
+.seg.en { background: var(--en); color: var(--surface); }
+.seg.dl { background: var(--dl); color: var(--surface); }
+.seg.ma { background: var(--ma); color: var(--surface); }
+.ticks { position: relative; height: 16px; font-size: 11px; color: var(--muted); }
+.ticks span { position: absolute; transform: translateX(-50%); }
+.ticks span:first-child { transform: none; }
+.ticks span:last-child { transform: translateX(-100%); }
+.slots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; }
+.slots li { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+.slots .t { font-size: 12.5px; color: var(--muted); padding-top: 1px; }
+.slots b { font-weight: 700; }
+.slots .en b { color: var(--en); } .slots .dl b { color: var(--dl); } .slots .ma b { color: var(--ma); }
+.slots .rest b { color: var(--muted); font-weight: 500; }
+.slots .d { color: var(--muted); display: block; font-size: 12.5px; }
+
+/* ---------- Weekly overview matrix ---------- */
+.scroll { overflow-x: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+table.week { border-collapse: collapse; width: 100%; min-width: 900px; table-layout: fixed; }
+.week th, .week td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 10px; vertical-align: top; text-align: left; }
+.week tr:last-child th, .week tr:last-child td { border-bottom: 0; }
+.week th:last-child, .week td:last-child { border-right: 0; }
+.week thead th { font-family: var(--font-display); font-size: 15px; font-weight: 700; background: var(--surface); }
+.week thead th .en-day { display: block; font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-weight: 500; letter-spacing: .06em; }
+.week thead th.corner { width: 92px; }
+.week .theme td { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.week tbody th { font-size: 13px; font-weight: 700; width: 92px; }
+.week tbody th .sub { display: block; font-weight: 500; font-size: 11.5px; color: var(--muted); }
+.week tr.en th { color: var(--en); } .week tr.dl th { color: var(--dl); } .week tr.ma th { color: var(--ma); }
+.week tr.en td { background: var(--en-soft); } .week tr.dl td { background: var(--dl-soft); } .week tr.ma td { background: var(--ma-soft); }
+.cell { display: grid; gap: 4px; font-size: 13px; line-height: 1.45; }
+.min { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; }
+tr.en .min { color: var(--en); } tr.dl .min { color: var(--dl); } tr.ma .min { color: var(--ma); }
+.min.up::after { content: " ▲"; font-size: 9px; }
+.min.down::after { content: " ▼"; font-size: 9px; }
+.week .is-today { box-shadow: inset 0 3px 0 var(--today); }
+.week thead th.is-today { background: var(--today); color: var(--today-fg); }
+.week thead th.is-today .en-day { color: var(--today-fg); opacity: .75; }
+.badge { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--fg); color: var(--bg); margin-left: 4px; vertical-align: 2px; }
+
+/* ---------- Day detail cards ---------- */
+.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+.day { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 16px 14px; display: grid; gap: 12px; align-content: start; }
+.day.is-today { border-color: var(--today); box-shadow: 0 0 0 1px var(--today); }
+.day-head { display: grid; gap: 2px; }
+.day-head h3 { font-size: 18px; font-weight: 900; display: flex; align-items: baseline; gap: 8px; }
+.day-head h3 .mono { font-size: 12px; color: var(--muted); font-weight: 500; }
+.day-head p { margin: 0; font-size: 13px; color: var(--muted); }
+.split { display: flex; height: 6px; border-radius: 3px; overflow: hidden; gap: 2px; }
+.split i { display: block; }
+.split .en { background: var(--en); } .split .dl { background: var(--dl); } .split .ma { background: var(--ma); }
+.blk { display: grid; grid-template-columns: 4px minmax(0, 1fr); gap: 10px; }
+.blk::before { content: ""; border-radius: 2px; }
+.blk.en::before { background: var(--en); } .blk.dl::before { background: var(--dl); } .blk.ma::before { background: var(--ma); }
+.blk-in { display: grid; gap: 3px; min-width: 0; }
+.blk-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.blk-top strong { font-size: 13.5px; }
+.blk.en strong { color: var(--en); } .blk.dl strong { color: var(--dl); } .blk.ma strong { color: var(--ma); }
+.blk-top .mono { font-size: 12px; color: var(--muted); flex: none; }
+.blk ul { margin: 0; padding-left: 1.1em; font-size: 13px; color: var(--fg); }
+.blk li { margin: 1px 0; }
+.blk li::marker { color: var(--muted); }
+
+/* ---------- Rules ---------- */
+.rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.rule { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 6px; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
+.rule .n { font-family: var(--font-mono); font-weight: 700; font-size: 13px; color: var(--muted); padding-top: 2px; }
+.rule h3 { font-size: 15.5px; font-weight: 700; }
+.rule p { margin: 0; font-size: 13.5px; color: var(--muted); grid-column: 2; }
+
+footer { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
+
+@media (max-width: 760px) {
+  .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .slots { grid-template-columns: minmax(0, 1fr); }
+  .rules { grid-template-columns: minmax(0, 1fr); }
+  .seg { font-size: 0; }
+  .days { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">休学期間 集中プログラム</div>
+    <h1>週間学習スケジュール</h1>
+    <div class="period"><span class="mono">2026.12 – 2027.03</span>　優先度：英語 ＞ プログラミング / DL ＞ 数学</div>
+    <div class="totals">
+      <div class="total"><span class="k"><span class="dot all"></span>週の学習時間</span><span class="v mono">34.5<small>h</small></span></div>
+      <div class="total"><span class="k"><span class="dot en"></span>英語 ★★★</span><span class="v mono">10.5<small>h / 週</small></span></div>
+      <div class="total"><span class="k"><span class="dot dl"></span>プログラミング / DL ★★☆</span><span class="v mono">17.5<small>h / 週</small></span></div>
+      <div class="total"><span class="k"><span class="dot ma"></span>数学 ★☆☆</span><span class="v mono">6.5<small>h / 週</small></span></div>
+    </div>
+  </header>
+
+  <section aria-labelledby="h-day">
+    <div class="sec-head">
+      <h2 id="h-day">1日の流れ（平日の基本形）</h2>
+      <span class="note">睡眠 7〜8 時間・23 時就寝</span>
+    </div>
+    <div class="timeline">
+      <div class="bar" aria-hidden="true">
+        <div class="seg en" style="flex:90">英語</div>
+        <div class="seg rest" style="flex:90">朝食・散歩</div>
+        <div class="seg dl" style="flex:150">DL / Python</div>
+        <div class="seg rest" style="flex:90">昼食・仮眠</div>
+        <div class="seg ma" style="flex:60">数学</div>
+        <div class="seg rest" style="flex:150">自由・バッファ</div>
+        <div class="seg rest" style="flex:90">入浴</div>
+        <div class="seg rest" style="flex:90">夕食</div>
+        <div class="seg en" style="flex:30"></div>
+        <div class="seg rest" style="flex:120">就寝準備</div>
+      </div>
+      <div class="ticks mono" aria-hidden="true">
+        <span style="left:0%">7:00</span>
+        <span style="left:18.75%">10:00</span>
+        <span style="left:43.75%">14:00</span>
+        <span style="left:62.5%">17:00</span>
+        <span style="left:84.4%">20:30</span>
+        <span style="left:100%">23:00</span>
+      </div>
+      <ul class="slots">
+        <li class="en"><span class="t mono">07:00–08:30</span><span><b>英語｜朝の集中インプット</b><span class="d">単語復習 + BBC Grammar + News in Levels 音読・シャドーイング</span></span></li>
+        <li class="rest"><span class="t mono">15:00–17:30</span><span><b>自由・バッファ・運動</b><span class="d">ジョギング・筋トレ・趣味。遅れの吸収枠（無理に勉強しない）</span></span></li>
+        <li class="rest"><span class="t mono">08:30–10:00</span><span><b>朝食・家事・休憩</b><span class="d">日光を浴びて体内時計をリセット、軽い運動・身支度</span></span></li>
+        <li class="rest"><span class="t mono">17:30–19:00</span><span><b>入浴・夕食準備</b><span class="d">リラックス</span></span></li>
+        <li class="dl"><span class="t mono">10:00–12:30</span><span><b>DL / Python｜曜日別メニュー</b><span class="d">松尾研の講義・課題、E資格 黒本演習</span></span></li>
+        <li class="rest"><span class="t mono">19:00–20:30</span><span><b>夕食・自由時間</b><span class="d">家族・友人との時間、趣味・読書</span></span></li>
+        <li class="rest"><span class="t mono">12:30–14:00</span><span><b>昼食・仮眠</b><span class="d">15〜20 分の仮眠で午後の集中力を確保</span></span></li>
+        <li class="en"><span class="t mono">20:30–21:00</span><span><b>英語｜夜のまとめ</b><span class="d">バンディット数学英語 1 課 or 今日の復習・翌日のタスク確認</span></span></li>
+        <li class="ma"><span class="t mono">14:00–15:00</span><span><b>数学｜曜日別テーマ</b><span class="d">連続最適化・アルゴリズム・ML 数理</span></span></li>
+        <li class="rest"><span class="t mono">21:00–23:00</span><span><b>就寝準備</b><span class="d">ブルーライトを避けて 23 時就寝</span></span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-week">
+    <div class="sec-head">
+      <h2 id="h-week">1週間の早見表</h2>
+      <span class="note">▲ 土曜は時間増、▼ 日曜は軽め</span>
+    </div>
+    <div class="scroll">
+      <table class="week">
+        <thead>
+          <tr>
+            <th class="corner"></th>
+            <th data-day="1">月<span class="en-day">MON</span></th>
+            <th data-day="2">火<span class="en-day">TUE</span></th>
+            <th data-day="3">水<span class="en-day">WED</span></th>
+            <th data-day="4">木<span class="en-day">THU</span></th>
+            <th data-day="5">金<span class="en-day">FRI</span></th>
+            <th data-day="6">土<span class="en-day">SAT</span></th>
+            <th data-day="0">日<span class="en-day">SUN</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="theme">
+            <th>テーマ</th>
+            <td data-day="1">GCI受講 ＆ 線形代数</td>
+            <td data-day="2">DL講義 ＆ 勾配法</td>
+            <td data-day="3">GCI課題 ＆ アルゴリズム</td>
+            <td data-day="4">E資格演習 ＆ 凸最適化</td>
+            <td data-day="5">DL課題提出 ＆ 誤差逆伝播</td>
+            <td data-day="6">E資格模試 ＆ Speaking</td>
+            <td data-day="0">振り返り ＆ 翌週準備</td>
+          </tr>
+          <tr class="en">
+            <th>英語<span class="sub">朝一番</span></th>
+            <td data-day="1"><div class="cell"><span class="min">90m</span>SVL 200語・BBC文法・音読</div></td>
+            <td data-day="2"><div class="cell"><span class="min">90m</span>数学英語・シャドーイング×3</div></td>
+            <td data-day="3"><div class="cell"><span class="min">90m</span>単語テスト・6 Minute English</div></td>
+            <td data-day="4"><div class="cell"><span class="min">90m</span>学術語彙・スピーチ原稿</div></td>
+            <td data-day="5"><div class="cell"><span class="min">90m</span>週の総復習・独り言 Speaking</div></td>
+            <td data-day="6"><div class="cell"><span class="min up">120m</span>会話実践・Abstract要約</div></td>
+            <td data-day="0"><div class="cell"><span class="min down">60m</span>週の総テスト・動画視聴</div></td>
+          </tr>
+          <tr class="dl">
+            <th>DL / Python<span class="sub">10:00〜</span></th>
+            <td data-day="1"><div class="cell"><span class="min">150m</span>松尾研 GCI 受講・復習</div></td>
+            <td data-day="2"><div class="cell"><span class="min">150m</span>松尾研 DL 受講・復習</div></td>
+            <td data-day="3"><div class="cell"><span class="min">150m</span>GCI 課題を8割完了 <span class="badge">締切目安</span></div></td>
+            <td data-day="4"><div class="cell"><span class="min">150m</span>E資格 黒本30問・PyTorch記述</div></td>
+            <td data-day="5"><div class="cell"><span class="min">150m</span>DL 課題提出・E資格知識分野</div></td>
+            <td data-day="6"><div class="cell"><span class="min up">180m</span>E資格 模試（時間計測）・弱点ノート</div></td>
+            <td data-day="0"><div class="cell"><span class="min down">120m</span>積み残し回収・翌週資料の目通し</div></td>
+          </tr>
+          <tr class="ma">
+            <th>数学<span class="sub">14:00〜</span></th>
+            <td data-day="1"><div class="cell"><span class="min">60m</span>固有値・SVD・PCA</div></td>
+            <td data-day="2"><div class="cell"><span class="min">60m</span>GD・SGD・モメンタム</div></td>
+            <td data-day="3"><div class="cell"><span class="min">60m</span>二分探索・BFS/DFS・計算量</div></td>
+            <td data-day="4"><div class="cell"><span class="min">60m</span>凸解析・双対性・KKT</div></td>
+            <td data-day="5"><div class="cell"><span class="min">60m</span>ヤコビアン・誤差逆伝播</div></td>
+            <td data-day="6"><div class="cell"><span class="min">60m</span>DP実装・Adam/RMSprop比較</div></td>
+            <td data-day="0"><div class="cell"><span class="min down">30m</span>ノート整理・翌週の予習</div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-detail">
+    <div class="sec-head">
+      <h2 id="h-detail">曜日別の詳細タスク</h2>
+      <span class="note">バーは英語 / DL / 数学の時間配分</span>
+    </div>
+    <div class="days">
+
+      <article class="day" data-day="1">
+        <div class="day-head"><h3>月曜日 <span class="mono">MON · 300m</span></h3><p>GCI受講 ＆ 基礎数学のML活用</p></div>
+        <div class="split"><i class="en" style="flex:90"></i><i class="dl" style="flex:150"></i><i class="ma" style="flex:60"></i></div>
+        <div class="blk en"><div class="blk-in"><div class="blk-top"><strong>英語</strong><span class="mono">90m</span></div><ul><li>SVL 単語200語（新規50＋復習150）</li><li>BBC Grammar（基礎文法の確認）</li><li>News in Levels 音読（発音を意識）</li></ul></div></div>
+        <div class="blk dl"><div class="blk-in"><div class="blk-top"><strong>松尾研 GCI 受講 ＆ 復習</strong><span class="mono">150m</span></div><ul><li>今週分の動画受講（EDA・前処理・可視化）</li><li>NumPy / Pandas の高速処理コード復習</li></ul></div></div>
+        <div class="blk ma"><div class="blk-in"><div class="blk-top"><strong>線形代数のML的解釈</strong><span class="mono">60m</span></div><ul><li>固有値・固有ベクトル・SVD と PCA</li><li>写像としての行列変換を幾何的に理解</li></ul></div></div>
+      </article>
+
+      <article class="day" data-day="2">
+        <div class="day-head"><h3>火曜日 <span class="mono">TUE · 300m</span></h3><p>松尾研DL講義 ＆ 連続最適化の数理</p></div>
+        <div class="split"><i class="en" style="flex:90"></i><i class="dl" style="flex:150"></i><i class="ma" style="flex:60"></i></div>
+        <div class="blk en"><div class="blk-in"><div class="blk-top"><strong>英語</strong><span class="mono">90m</span></div><ul><li>『バンディット数学英語』Week 学習</li><li>学術論文の機能語・接続表現の整理</li><li>News in Levels シャドーイング 3回</li></ul></div></div>
+        <div class="blk dl"><div class="blk-in"><div class="blk-top"><strong>松尾研 DL 受講 ＆ 復習</strong><span class="mono">150m</span></div><ul><li>今週分の講義（CNN・RNN・Attention）</li><li>数式と PyTorch 実装の対応を確認</li></ul></div></div>
+        <div class="blk ma"><div class="blk-in"><div class="blk-top"><strong>連続最適化：勾配法の基礎</strong><span class="mono">60m</span></div><ul><li>最急降下法・SGD・モメンタムの数理</li><li>学習率とリプシッツ連続性・凸性</li></ul></div></div>
+      </article>
+
+      <article class="day" data-day="3">
+        <div class="day-head"><h3>水曜日 <span class="mono">WED · 300m</span></h3><p>松尾研 課題実装 ＆ アルゴリズム基礎</p></div>
+        <div class="split"><i class="en" style="flex:90"></i><i class="dl" style="flex:150"></i><i class="ma" style="flex:60"></i></div>
+        <div class="blk en"><div class="blk-in"><div class="blk-top"><strong>英語</strong><span class="mono">90m</span></div><ul><li>SVL 単語テスト（日→英の即答訓練）</li><li>短い学術例文の音読・暗唱</li><li>BBC 6 Minute English リスニング</li></ul></div></div>
+        <div class="blk dl"><div class="blk-in"><div class="blk-top"><strong>GCI 演習課題・コンペ実装</strong><span class="mono">150m</span></div><ul><li><b>GCI の週課題を8割以上完了</b></li><li>Scikit-learn パイプライン・評価指標</li></ul></div></div>
+        <div class="blk ma"><div class="blk-in"><div class="blk-top"><strong>アルゴリズム：探索とデータ構造</strong><span class="mono">60m</span></div><ul><li>二分探索、スタック / キュー、BFS / DFS</li><li>計算量 O(n) の評価と Python 実装</li></ul></div></div>
+      </article>
+
+      <article class="day" data-day="4">
+        <div class="day-head"><h3>木曜日 <span class="mono">THU · 300m</span></h3><p>E資格 集中演習 ＆ 凸最適化・双対性</p></div>
+        <div class="split"><i class="en" style="flex:90"></i><i class="dl" style="flex:150"></i><i class="ma" style="flex:60"></i></div>
+        <div class="blk en"><div class="blk-in"><div class="blk-top"><strong>英語</strong><span class="mono">90m</span></div><ul><li>アカデミック語彙・英文解釈演習</li><li>研究紹介スピーチの原稿作成</li><li>シャドーイング（復習）</li></ul></div></div>
+        <div class="blk dl"><div class="blk-in"><div class="blk-top"><strong>E資格 重点演習（黒本）</strong><span class="mono">150m</span></div><ul><li>機械学習・深層学習の分野別問題 30問</li><li>PyTorch DataLoader / training loop の記述</li></ul></div></div>
+        <div class="blk ma"><div class="blk-in"><div class="blk-top"><strong>連続最適化：凸解析と双対性</strong><span class="mono">60m</span></div><ul><li>凸集合・凸関数、ヘッセ行列の半正定値性</li><li>ラグランジュ関数・KKT 条件の整理</li></ul></div></div>
+      </article>
+
+      <article class="day" data-day="5">
+        <div class="day-head"><h3>金曜日 <span class="mono">FRI · 300m</span></h3><p>DL課題完遂 ＆ 多変数微積・誤差逆伝播</p></div>
+        <div class="split"><i class="en" style="flex:90"></i><i class="dl" style="flex:150"></i><i class="ma" style="flex:60"></i></div>
+        <div class="blk en"><div class="blk-in"><div class="blk-top"><strong>英語</strong><span class="mono">90m</span></div><ul><li>今週の単語・表現の総復習</li><li>英語の独り言 Speaking（タスク・感想）</li><li>News in Levels 仕上げシャドーイング</li></ul></div></div>
+        <div class="blk dl"><div class="blk-in"><div class="blk-top"><strong>松尾研 DL 課題提出 ＆ E資格</strong><span class="mono">150m</span></div><ul><li><b>松尾研 DL 講義の課題を提出</b></li><li>E資格：開発環境・強化学習・AI 倫理</li></ul></div></div>
+        <div class="blk ma"><div class="blk-in"><div class="blk-top"><strong>多変数微積とバックプロパゲーション</strong><span class="mono">60m</span></div><ul><li>ヤコビアン、連鎖律のテンソル表記</li><li>MLP の誤差逆伝播を数式で追う</li></ul></div></div>
+      </article>
+
+      <article class="day" data-day="6">
+        <div class="day-head"><h3>土曜日 <span class="mono">SAT · 360m</span></h3><p>実践・マラソン：E資格模試 ＆ Speaking 集中</p></div>
+        <div class="split"><i class="en" style="flex:120"></i><i class="dl" style="flex:180"></i><i class="ma" style="flex:60"></i></div>
+        <div class="blk en"><div class="blk-in"><div class="blk-top"><strong>Speaking ＆ 発信力 集中演習</strong><span class="mono">120m</span></div><ul><li>言語交換アプリ（Tandem 等）で会話</li><li>バンディット論文の Abstract を自力で要約</li></ul></div></div>
+        <div class="blk dl"><div class="blk-in"><div class="blk-top"><strong>E資格 模擬問題 ＆ 実装マラソン</strong><span class="mono">180m</span></div><ul><li>黒本の総合模試（時間を計測）</li><li>間違えた問題の解説を精読し弱点ノート化</li></ul></div></div>
+        <div class="blk ma"><div class="blk-in"><div class="blk-top"><strong>アルゴリズム演習：DP・最適化</strong><span class="mono">60m</span></div><ul><li>動的計画法の定式化と Python 実装</li><li>Adam / RMSprop の更新式を比較</li></ul></div></div>
+      </article>
+
+      <article class="day" data-day="0">
+        <div class="day-head"><h3>日曜日 <span class="mono">SUN · 210m</span></h3><p>総括・バッファ：週次振り返り ＆ 翌週の準備</p></div>
+        <div class="split"><i class="en" style="flex:60"></i><i class="dl" style="flex:120"></i><i class="ma" style="flex:30"></i></div>
+        <div class="blk en"><div class="blk-in"><div class="blk-top"><strong>英語 総点検</strong><span class="mono">60m</span></div><ul><li>今週の SVL 単語・数学英語の総テスト</li><li>好きな英語ポッドキャスト・動画</li></ul></div></div>
+        <div class="blk dl"><div class="blk-in"><div class="blk-top"><strong>週次振り返り ＆ 遅れ回収</strong><span class="mono">120m</span></div><ul><li>積み残した課題・E資格の復習を消化</li><li>翌週の松尾研講義資料に目を通す</li></ul></div></div>
+        <div class="blk ma"><div class="blk-in"><div class="blk-top"><strong>数学ノートのまとめ</strong><span class="mono">30m</span></div><ul><li>今週の最適化・線形代数・微積を整理</li><li>翌週扱う定理・概念を事前確認</li></ul></div></div>
+      </article>
+
+    </div>
+  </section>
+
+  <section aria-labelledby="h-rules">
+    <div class="sec-head"><h2 id="h-rules">毎週守る4つのルール</h2></div>
+    <div class="rules">
+      <div class="rule"><span class="n">1</span><h3>英語は朝一番に終わらせる</h3><p>疲れると単語・文法が一番後回しになる。起きて最初のブロックで消化する。</p></div>
+      <div class="rule"><span class="n">2</span><h3>松尾研の課題は水曜までに8割</h3><p>週末に残すとE資格対策が圧迫される。講義直後に着手し、平日前半でほぼ終える。</p></div>
+      <div class="rule"><span class="n">3</span><h3>数学は「証明」より「MLでの定式化」</h3><p>勾配降下法や双対性がアルゴリズムにどう落ちるか、計算・実装の視点で学ぶ。</p></div>
+      <div class="rule"><span class="n">4</span><h3>日曜は休養と翌週の調整</h3><p>中だるみ・燃え尽きを防ぐ。日曜午後は軽めにして、週の計画を見直す。</p></div>
+    </div>
+  </section>
+
+  <footer>直近目標：E資格 合格（2027年2月）／ 4月 大学院（田畑研）進学に向けた準備期間</footer>
+</div>
+
+<script>
+(function () {
+  var d = String(new Date().getDay());
+  document.querySelectorAll('[data-day="' + d + '"]').forEach(function (el) { el.classList.add('is-today'); });
+  var h = document.querySelector('thead th[data-day="' + d + '"]');
+  if (h) h.insertAdjacentHTML('beforeend', '<span class="en-day">TODAY</span>');
+})();
+</script>
