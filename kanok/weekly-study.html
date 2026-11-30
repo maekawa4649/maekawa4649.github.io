@@ -1,3 +1,8 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>週間学習スケジュール</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,6 +47,7 @@
 
 * { box-sizing: border-box; }
 body {
+  margin: 0;
   background: var(--bg); color: var(--fg);
   font-family: var(--font-body); font-size: 15px; line-height: 1.65;
 }
@@ -158,6 +164,8 @@ footer { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line)
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
+</head>
+<body>
 
 <div class="wrap">
   <header>
@@ -365,3 +373,5 @@ footer { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line)
   if (h) h.insertAdjacentHTML('beforeend', '<span class="en-day">TODAY</span>');
 })();
 </script>
+</body>
+</html>
